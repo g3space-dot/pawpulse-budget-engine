@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PawPulse Budget Engine — Zero-Server Shelter Fundraising ML</title>
+  <meta name="description" content="Client-side ML fundraising plugin for PetFinder.my shelters. $0/mo static hosting, $0/mo inference, Care Boost cards, photo uplift recommender, and anti-bot match guard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">PP</span>
+        <div>
+          <div>PawPulse Budget Engine</div>
+          <div class="brand-sub">PetFinder.my &middot; AI Fur Good (Main + Budget Deployment)</div>
+        </div>
+      </div>
+      <nav class="nav-pills" aria-label="Primary views">
+        <button class="nav-pill active" data-tab="queue" type="button">Shelter Queue</button>
+        <button class="nav-pill" data-tab="scorer" type="button">Live Pet Scorer</button>
+        <button class="nav-pill" data-tab="photo" type="button">Photo Uplift Lab</button>
+        <button class="nav-pill" data-tab="antibot" type="button">Anti-Bot Guard</button>
+        <button class="nav-pill" data-tab="economics" type="button">Economics &amp; Model Card</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="provenance-bar">
+    <div class="provenance-inner">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="badge-chip dark" id="provenanceBadge">Loading weights...</span>
+        <span id="provenanceText">100% browser inference &middot; zero backend API calls &middot; zero live PetFinder.my scraping</span>
+      </div>
+      <div class="mono" id="weightsSizeLabel">Weights: -- KB</div>
+    </div>
+  </div>
+
+  <main class="shell">
+    <!-- Hero Summary -->
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="badge-chip">Non-custodial &middot; Static Hosting &middot; Open Source (MIT / CC BY 4.0)</span>
+          <h1>Replace generic &ldquo;Donate Now&rdquo; buttons with ML-ranked Care Boost cards that cost RM0/mo to infer.</h1>
+          <p>Three compact models run locally inside the donor&rsquo;s browser from a single JSON weight file: adoption-urgency ranking, 12-flag photo uplift coaching, and anti-bot share-burst filtering before corporate match pools release.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-jump="scorer" type="button">Test a fresh pet profile</button>
+            <button class="btn" id="openEmbedBtn" type="button">View embed snippet</button>
+            <button class="btn" data-jump="economics" type="button">Inspect $0/mo math</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Hosting + ML Inference / 1K MAU</div>
+          <div class="kpi-value mono">$0.00 / mo</div>
+          <div class="kpi-sub">Cloudflare Pages static + browser JS</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Exported Model Bundle</div>
+          <div class="kpi-value mono" id="heroWeightKb">-- KB</div>
+          <div class="kpi-sub">Models A + B + C &middot; &lt;1 ms / score</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sandbox Funds Simulated</div>
+          <div class="kpi-value mono" id="heroFundsTotal">RM0</div>
+          <div class="kpi-sub" id="heroDonationsCount">0 Care Boosts pledged this session</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bot-Protected Match Pool</div>
+          <div class="kpi-value mono" id="heroBotProtected">RM0</div>
+          <div class="kpi-sub" id="heroBotCount">Held/flagged from share-burst audit</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: SHELTER QUEUE -->
+    <section id="tab-queue" class="panel active">
+      <div class="section-head">
+        <div>
+          <h2>Urgency-Ranked Shelter Queue</h2>
+          <p>12 synthetic rescue listings (zero live scraping) scored in your browser by Model A. Critical long-stay pets surface concrete Care Boost tiers tied to Malaysian clinic rates.</p>
+        </div>
+        <div class="toolbar">
+          <select id="filterSpecies" aria-label="Filter by species">
+            <option value="all">All species</option>
+            <option value="1">Dogs (Type 1)</option>
+            <option value="2">Cats (Type 2)</option>
+          </select>
+          <select id="filterRisk" aria-label="Filter by urgency band">
+            <option value="all">All risk bands</option>
+            <option value="Critical">Critical (&ge;50%)</option>
+            <option value="Elevated">Elevated (30-49%)</option>
+            <option value="Moderate">Moderate (16-29%)</option>
+            <option value="Fast-Moving">Fast-Moving (&lt;16%)</option>
+          </select>
+          <select id="sortQueue" aria-label="Sort order">
+            <option value="risk_desc">Sort: Highest wait risk</option>
+            <option value="fee_desc">Sort: Highest fee</option>
+            <option value="age_desc">Sort: Oldest first</option>
+            <option value="boost_desc">Sort: Highest care boost</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="petGrid" class="pet-grid"></div>
+
+      <div class="callout" style="margin-top:16px;">
+        <strong>Simulated payment notice:</strong> Clicking <em>Sponsor Boost</em> opens a sandbox checkout showing direct-to-shelter gateway fees (Billplz FPX, HitPay DuitNow QR, or Stripe MY) and a simulated CSR match trigger. No real money moves and PawPulse never custodies donor funds.
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE PET SCORER -->
+    <section id="tab-scorer" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Live Fresh-Input Pet Scorer (Model A)</h2>
+          <p>Enter any new animal profile matching the official <span class="mono">petfinder-adoption-prediction</span> schema. Inference runs instantaneously in browser memory.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="presetSeniorDog" type="button">Preset: Senior injured dog</button>
+          <button class="btn" id="presetHealthyKitten" type="button">Preset: Healthy kitten</button>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="bento">
+          <form id="scorerForm" class="form-grid">
+            <div class="field">
+              <label for="fName">Name</label>
+              <input id="fName" type="text" value="Kopi" placeholder="Leave blank if unnamed" />
+            </div>
+            <div class="field">
+              <label for="fType">Type (Species)</label>
+              <select id="fType">
+                <option value="1" selected>1 = Dog</option>
+                <option value="2">2 = Cat</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fAge">Age (months)</label>
+              <input id="fAge" type="number" min="0" max="240" value="48" />
+            </div>
+
+            <div class="field">
+              <label for="fBreed1">Primary Breed ID</label>
+              <select id="fBreed1">
+                <option value="307" selected>307 = Mixed Breed Dog</option>
+                <option value="266">266 = Domestic Short Hair Cat</option>
+                <option value="265">265 = Domestic Medium Hair Cat</option>
+                <option value="213">213 = Terrier / Pure Dog</option>
+                <option value="292">292 = Siamese / Pure Cat</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fGender">Gender</label>
+              <select id="fGender">
+                <option value="1" selected>1 = Male</option>
+                <option value="2">2 = Female</option>
+                <option value="3">3 = Mixed (litter)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fMaturity">MaturitySize</label>
+              <select id="fMaturity">
+                <option value="1">1 = Small</option>
+                <option value="2">2 = Medium</option>
+                <option value="3" selected>3 = Large</option>
+                <option value="4">4 = Extra Large</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fFur">FurLength</label>
+              <select id="fFur">
+                <option value="1" selected>1 = Short</option>
+                <option value="2">2 = Medium</option>
+                <option value="3">3 = Long</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fVaccinated">Vaccinated</label>
+              <select id="fVaccinated">
+                <option value="1">1 = Yes</option>
+                <option value="2" selected>2 = No</option>
+                <option value="3">3 = Not Sure</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fDewormed">Dewormed</label>
+              <select id="fDewormed">
+                <option value="1" selected>1 = Yes</option>
+                <option value="2">2 = No</option>
+                <option value="3">3 = Not Sure</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fSterilized">Sterilized</label>
+              <select id="fSterilized">
+                <option value="1">1 = Yes</option>
+                <option value="2" selected>2 = No</option>
+                <option value="3">3 = Not Sure</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fHealth">Health</label>
+              <select id="fHealth">
+                <option value="1">1 = Healthy</option>
+                <option value="2" selected>2 = Minor Injury</option>
+                <option value="3">3 = Serious Injury</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fFee">Adoption Fee (RM)</label>
+              <input id="fFee" type="number" min="0" max="3000" value="50" />
+            </div>
+
+            <div class="field">
+              <label for="fQty">Quantity</label>
+              <input id="fQty" type="number" min="1" max="20" value="1" />
+            </div>
+            <div class="field">
+              <label for="fPhotos">PhotoAmt</label>
+              <input id="fPhotos" type="number" min="0" max="30" value="1" />
+            </div>
+            <div class="field">
+              <label for="fVideos">VideoAmt</label>
+              <input id="fVideos" type="number" min="0" max="10" value="0" />
+            </div>
+
+            <div class="field form-span-3">
+              <label for="fState">State (Malaysia region code)</label>
+              <select id="fState"></select>
+            </div>
+
+            <div class="field form-span-3">
+              <label for="fDesc">Listing Description (feeds 70-term TF-IDF NLP layer)</label>
+              <textarea id="fDesc" rows="3">Quiet senior mixed dog recovering from leg injury, needs patient home.</textarea>
+            </div>
+
+            <div class="form-span-3" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+              <button class="btn btn-primary" id="addToQueueBtn" type="button">Add scored pet to Shelter Queue</button>
+              <button class="btn" id="sponsorScoredBtn" type="button">Preview Care Boost checkout</button>
+            </div>
+          </form>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="score-hero">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="muted-inv">P(AdoptionSpeed == 4 &middot; 100+ day stay)</span>
+              <span class="badge-chip" id="scBand" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">--</span>
+            </div>
+            <div class="score-big" id="scProb">--%</div>
+            <div class="muted-inv" id="scSubMeta">Expected speed bucket: -- / 4.0 &middot; Latency: -- ms</div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-size:12px;color:var(--ink-muted);">Auto-matched Care Boost Card</div>
+                <div style="font-size:17px;font-weight:600;margin-top:2px;" id="scBoostTier">--</div>
+                <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;" id="scBoostReason">--</div>
+              </div>
+              <div class="mono" style="font-size:20px;font-weight:600;" id="scBoostPrice">RM--</div>
+            </div>
+            <div style="font-size:12px;color:var(--ink-muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--line-subtle);" id="scBoostAnchor">--</div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Directional Feature Drivers (Logistic Layer)</div>
+            <div id="scFactors"></div>
+            <div style="font-size:12px;color:var(--ink-muted);margin-top:10px;" id="scTerms">TF-IDF terms: --</div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Sub-Model Logit Parity Check</div>
+            <div class="mono" style="font-size:12px;color:var(--ink-secondary);" id="scLogits">z_gbdt=-- | z_lr=-- | z_nlp=-- | z_blend=--</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PHOTO UPLIFT LAB -->
+    <section id="tab-photo" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Photo Composition Uplift Lab (Model B &middot; 12 Pawpularity Flags)</h2>
+          <p>Toggle the exact 12 binary metadata flags from <span class="mono">petfinder-pawpularity-score</span>. Recommends 1&ndash;2 zero-cost retake tweaks for volunteers before paying for ads.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="photoPresetBad" type="button">Load typical cage shot</button>
+          <button class="btn" id="photoPresetClean" type="button">Load clean portrait</button>
+          <button class="btn btn-primary" id="copyShotBriefBtn" type="button">Copy volunteer shot brief</button>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="bento">
+          <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Toggle binary flags currently visible in the lead photo (1 = Present)</div>
+          <div id="flagGrid" class="flag-grid"></div>
+          <div class="callout burgundy" style="margin-top:14px;">
+            <strong>Honest correlation caveat:</strong> Binary metadata flags explain only a modest slice of real Pawpularity variance (lighting, expression, and pixel sharpness dominate). Treat recommendations as zero-cost photography hygiene &mdash; not a guaranteed view lift.
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="score-hero">
+            <div class="muted-inv">Estimated Pawpularity Score (1&ndash;100 normalized views proxy)</div>
+            <div class="score-big" id="pawScore">--</div>
+            <div class="muted-inv" id="pawBreakdown">Main Ridge: -- &middot; Pairwise: -- &middot; GBDT: --</div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Top 1-Flag Retake Tweaks</div>
+            <div id="pawSingleRecs"></div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Best 2-Flag Combination</div>
+            <div id="pawPairRec"></div>
+          </div>
+
+          <div class="card">
+            <div style="font-size:12px;color:var(--ink-muted);" id="copyStatus">Volunteer checklist ready to copy as plain WhatsApp message.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANTI-BOT GUARD -->
+    <section id="tab-antibot" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Engagement Integrity Anti-Bot Guard (Model C)</h2>
+          <p>Filters coordinated click-farms and slow proxy scrapers <strong>without</strong> blocking legitimate viral WhatsApp rescue appeals before corporate sponsor-match funds release.</p>
+        </div>
+        <div class="toolbar">
+          <button class="btn" data-bot-preset="organic" type="button">Organic</button>
+          <button class="btn" data-bot-preset="viral_whatsapp" type="button">WhatsApp Burst (Human)</button>
+          <button class="btn" data-bot-preset="slow_bot" type="button">Slow Bot</button>
+          <button class="btn" data-bot-preset="click_farm" type="button">Click Farm</button>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="bento">
+          <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Live 10-Signal Telemetry Window (Synthetic)</div>
+          <div id="botSliders"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="score-hero">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="muted-inv">Trust Score (100 &minus; bot probability)</span>
+              <span class="badge-chip" id="botVerdictChip" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.2);">--</span>
+            </div>
+            <div class="score-big" id="botTrust">--</div>
+            <div class="muted-inv" id="botSub">Bot prob: --% &middot; Naive rule (&gt;40/min): --</div>
+          </div>
+
+          <div class="card" id="botComparisonCard">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Why velocity-only rules break rescues</div>
+            <p style="margin:0;font-size:12.5px;color:var(--ink-secondary);" id="botExplain">--</p>
+          </div>
+
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Gate Policy</div>
+            <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-secondary);">
+              <li><strong>Auto-Eligible (&le;35% bot):</strong> Release matched RM immediately to shelter ledger.</li>
+              <li><strong>Shadow-Hold (36&ndash;70%):</strong> Pause match 24h for volunteer one-click proof check.</li>
+              <li><strong>Flagged-Review (&gt;70%):</strong> Block auto-payout; human override stays available.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="section-head" style="margin-bottom:10px;">
+          <div>
+            <h2 style="font-size:16px;">Synthetic Share-Burst Audit Queue (12 windows)</h2>
+            <p>Click <em>Approve Override</em> on any Shadow-Hold/Flagged rescue appeal to test human-in-the-loop governance.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Window</th>
+                <th>Campaign</th>
+                <th>Channel</th>
+                <th class="num">Pool (RM)</th>
+                <th class="num">Ev/min</th>
+                <th class="num">Trust</th>
+                <th>Naive Rule</th>
+                <th>ML Verdict</th>
+                <th>Volunteer Action</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ECONOMICS & MODEL CARD -->
+    <section id="tab-economics" class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Unit Economics &amp; Validation Model Card</h2>
+          <p>Fixed hosting &amp; inference costs per 1,000 monthly active users vs conservative fundraising assumptions (FX rate <span class="mono">RM4.173 / USD</span>, verified Dec 2026).</p>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="bento">
+          <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Interactive Scenario Assumptions (Illustrative, NOT claimed historical lift)</div>
+          <div class="slider-row">
+            <label for="econMau">Monthly Active Users</label>
+            <input id="econMau" type="range" min="250" max="10000" step="250" value="1000" />
+            <span class="mono num" id="econMauVal">1,000</span>
+          </div>
+          <div class="slider-row">
+            <label for="econConv">Donation Conversion (%)</label>
+            <input id="econConv" type="range" min="0.2" max="5.0" step="0.1" value="1.5" />
+            <span class="mono num" id="econConvVal">1.5%</span>
+          </div>
+          <div class="slider-row">
+            <label for="econGift">Average Care Boost (RM)</label>
+            <input id="econGift" type="range" min="15" max="200" step="5" value="50" />
+            <span class="mono num" id="econGiftVal">RM50</span>
+          </div>
+          <div class="slider-row">
+            <label for="econMatchPct">CSR Match Ratio (%)</label>
+            <input id="econMatchPct" type="range" min="0" max="100" step="10" value="50" />
+            <span class="mono num" id="econMatchPctVal">50%</span>
+          </div>
+          <div class="slider-row">
+            <label for="econMatchCap">Monthly Match Cap (RM)</label>
+            <input id="econMatchCap" type="range" min="0" max="3000" step="100" value="500" />
+            <span class="mono num" id="econMatchCapVal">RM500</span>
+          </div>
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="field">
+              <label for="econRail">Direct-to-Shelter Payment Rail</label>
+              <select id="econRail">
+                <option value="billplz_fpx" selected>Billplz FPX Basic (RM1.25 flat)</option>
+                <option value="hitpay_duitnow">HitPay DuitNow QR (1.2%)</option>
+                <option value="stripe_my">Stripe MY Card/FPX (3% + RM1.00)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="econHost">Infrastructure Comparison</label>
+              <select id="econHost">
+                <option value="cloudflare_pages" selected>PawPulse: Cloudflare Pages ($0/mo)</option>
+                <option value="github_pages">PawPulse: GitHub Pages ($0/mo)</option>
+                <option value="vps_compare">Alt: Small VPS Server ($12/mo)</option>
+                <option value="llm_chain_compare">Alt: VPS + LLM API Chain ($50/mo per 1K)</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="econPessBtn" type="button">Pessimistic (0.4%, RM30, no match)</button>
+            <button class="btn" id="econBaseBtn" type="button">Base (1.5%, RM50, 50% match)</button>
+          </div>
+        </div>
+
+        <div class="score-hero" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="muted-inv">Net Funds Reaching Shelters / Month</div>
+            <div class="score-big" id="econNetMYR">RM--</div>
+            <div class="muted-inv" id="econNetUSD">USD -- &middot; Operating margin: --%</div>
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.16);font-size:12.5px;" id="econBreakdown"></div>
+        </div>
+      </div>
+
+      <!-- Model Validation Card -->
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3 style="margin:0 0 4px;font-size:15px;">Model A &mdash; Adoption Urgency CV Benchmark</h3>
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;" id="cardAMeta">--</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">AUC</th>
+                  <th class="num">PR-AUC</th>
+                  <th class="num">Brier</th>
+                  <th class="num">ECE</th>
+                  <th class="num">Top20% Lift</th>
+                </tr>
+              </thead>
+              <tbody id="modelATable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 4px;font-size:15px;">Reliability Curve (Nested OOF Platt Calibration)</h3>
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;">Predicted vs empirical long-stay rate across 10 probability bins.</div>
+          <div id="calChartWrap" style="width:100%;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3 style="margin:0 0 4px;font-size:15px;">Model B &mdash; Pawpularity 12-Flag CV</h3>
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;" id="cardBMeta">--</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">RMSE</th>
+                  <th class="num">MAE</th>
+                  <th class="num">R&sup2;</th>
+                </tr>
+              </thead>
+              <tbody id="modelBTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 4px;font-size:15px;">Model C &mdash; Anti-Bot Guard (Synthetic Overlap Log)</h3>
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;" id="cardCMeta">--</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">AUC</th>
+                  <th class="num">F1</th>
+                  <th class="num">Viral FPR</th>
+                  <th class="num">Slow Recall</th>
+                </tr>
+              </thead>
+              <tbody id="modelCTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3 style="margin:0 0 4px;font-size:15px;">Error Analysis &mdash; Model A Calibration Across Pet Subgroups</h3>
+        <div style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;">Checks whether urgency rankings systematically over- or under-score dogs, cats, seniors, injured animals, or short-description listings.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subgroup</th>
+                <th class="num">n</th>
+                <th class="num">Actual Speed=4</th>
+                <th class="num">Mean Pred</th>
+                <th class="num">Brier</th>
+                <th class="num">AUC</th>
+              </tr>
+            </thead>
+            <tbody id="sliceTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>PawPulse Budget Engine &middot; Pure client-side ML &middot; Zero live PetFinder.my scraping</div>
+    <div>Code: MIT License &middot; Docs: CC BY 4.0 &middot; Note: Malaysian tax-exempt receipts apply only to registered tax-exempt NGOs (not informal rescuers).</div>
+  </footer>
+
+  <!-- Sandbox Micro-Donation Modal -->
+  <div id="sponsorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sponsorModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="badge-chip burgundy">SANDBOX CHECKOUT &middot; NO REAL CHARGE</span>
+          <h3 id="sponsorModalTitle" style="margin-top:8px;">Sponsor Care Boost</h3>
+        </div>
+        <button class="btn" id="closeSponsorModal" type="button">Close</button>
+      </div>
+      <div id="sponsorModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Embed Snippet Modal -->
+  <div id="embedModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="embedModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <span class="badge-chip">Zero-Server Plugin Mode</span>
+          <h3 id="embedModalTitle" style="margin-top:6px;">Drop-In PetFinder.my / Shelter Embed</h3>
+        </div>
+        <button class="btn" id="closeEmbedModal" type="button">Close</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-secondary);margin-top:0;">Partners host two static files (<code>inference.js</code> + <code>pawpulse_weights.json</code>) or load them from Cloudflare Pages free CDN. Zero cookies, zero API keys, zero custody of funds.</p>
+      <div class="code-block" id="embedSnippetCode"></div>
+      <div style="margin-top:14px;">
+        <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">Live rendered preview (scored locally):</div>
+        <div id="embedPreviewBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/inference.js"></script>
+  <script src="./js/demo_data.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
