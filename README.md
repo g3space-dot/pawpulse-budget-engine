@@ -56,12 +56,12 @@ python -m http.server 8788 --directory web_app
 # Open http://127.0.0.1:8788/
 ```
 
-## Free Deployment (After CEO Approval)
+## Free Deployment
 
 Deploy the `web_app/` directory directly to **Cloudflare Pages** or **GitHub Pages** (`$0/mo` static bandwidth, no environment variables, no backend, no API keys). `_headers` configures CSP, `nosniff`, `DENY`, and JSON caching automatically on Cloudflare Pages.
 
 ## Data Integrity & Compliance
 
 - Never scrapes, crawls, or queries live `PetFinder.my`.
-- Local validation outputs are stamped `SYNTHETIC_BENCHMARK_OFFLINE` until re-run with official Kaggle starter CSVs mounted.
+- Committed weights (`web_app/models/pawpulse_weights.json`, `49.8 KB`) and `notebook/validation_report.json` are trained directly on the official Kaggle starter CSVs (`KAGGLE_OFFICIAL_STARTER_CSV`: `14,993` adoption rows + `9,912` Pawpularity rows). Offline runs without mounted CSVs fall back cleanly to `SYNTHETIC_BENCHMARK_OFFLINE`.
 - Payment checkouts, sponsor-match ledgers, and share-burst feeds in the demo UI are explicitly simulated sandbox hooks.

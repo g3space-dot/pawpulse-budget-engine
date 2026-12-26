@@ -100,7 +100,7 @@ def main() -> None:
             "    bundle = json.load(f)\n"
             "sample_pet = {\n"
             "    'Type': 1, 'Name': 'Kopi', 'Age': 48, 'Breed1': 307, 'Breed2': 0,\n"
-            "    'Gender': 1, 'Color1': 1, 'Color2': 2, 'Color3': 0,\n"
+            "    'Gender': 1, 'Color1': 1, 'Color2': 0, 'Color3': 0,\n"
             "    'MaturitySize': 3, 'FurLength': 1, 'Vaccinated': 2, 'Dewormed': 1,\n"
             "    'Sterilized': 2, 'Health': 2, 'Quantity': 1, 'Fee': 50, 'State': 41326,\n"
             "    'VideoAmt': 0, 'PhotoAmt': 1,\n"

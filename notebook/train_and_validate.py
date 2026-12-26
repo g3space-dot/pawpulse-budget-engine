@@ -981,7 +981,7 @@ def generate_synthetic_bot_sessions(n: int = 12000, seed: int = SEED + 19) -> Tu
     Documented synthetic session-window telemetry benchmark for testing
     anti-bot filtering before CSR sponsor-matched payouts release.
     Includes realistic overlapping gray zones (skimming mobile humans, campus NAT
-    IP sharing, proxy-rotating evasive bots) and 2% label noise so validation
+    IP sharing, proxy-rotating evasive bots) and 1.5% label noise so validation
     reflects real operational false-positive / false-negative tradeoffs.
 
     Archetypes:
